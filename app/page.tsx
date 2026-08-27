@@ -1,8 +1,6 @@
-import { useState } from 'react'
+import LikeButton from "./like-button";
 
-function App() {
-  const [contador, setContador] = useState(0)
-
+export default function Home() {
   return (
     <>
       {/* Barra de navegação superior */}
@@ -16,6 +14,9 @@ function App() {
             type="button"
             data-bs-toggle="collapse"
             data-bs-target="#menu"
+            aria-controls="menu"
+            aria-expanded="false"
+            aria-label="Alternar menu"
           >
             <span className="navbar-toggler-icon"></span>
           </button>
@@ -48,13 +49,7 @@ function App() {
           <p className="lead text-muted">
             Pratos simples e especiais para contagiar quem você ama.
           </p>
-          <button
-            type="button"
-            className="btn btn-danger btn-lg"
-            onClick={() => setContador((c) => c + 1)}
-          >
-            ❤️ Curtidas: {contador}
-          </button>
+          <LikeButton />
         </div>
       </header>
 
@@ -113,7 +108,5 @@ function App() {
         </div>
       </footer>
     </>
-  )
+  );
 }
-
-export default App

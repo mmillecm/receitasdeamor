@@ -1,32 +1,46 @@
 # Receitas de Amor ❤️
 
-Site estático de receitas, feito com **React + TypeScript + Bootstrap** e gerado com **Vite**.
+Site de receitas, construído com **Next.js (App Router) + TypeScript + Bootstrap**.
+Preparado desde já para crescer e virar um **site de vendas com backend** no futuro.
 
 ## Sobre o projeto
 
-Este repositório é o site do projeto *Receitas de Amor*. Ele foi criado como uma
-página estática simples e será publicado em uma plataforma gratuita (Vercel/Netlify/GitHub Pages).
+Este repositório contém o site do projeto *Receitas de Amor*. Foi criado com
+[Next.js](https://nextjs.org) (via `create-next-app`) usando o **App Router**,
+que já traz suporte a **Server Components** e a **rotas de API** (backend embutido) —
+exatamente o que vamos precisar para a futura loja.
 
 ## Tecnologias
 
-- **React 18** — biblioteca para construir a interface.
-- **TypeScript** — adiciona tipos ao JavaScript, ajudando a evitar erros.
-- **Bootstrap 5** — framework de estilos (CSS e JS) para deixar o site bonito e responsável.
-- **Vite** — ferramenta que cria o projeto e serve/empacota os arquivos rapidamente.
+- **Next.js 16 (App Router)** — framework React full-stack. Permite páginas,
+  componentes de servidor e rotas de API (backend) num só projeto.
+- **TypeScript** — tipagem que ajuda a evitar erros.
+- **Bootstrap 5** — estilos e componentes prontos (navbar, cards, botões).
+- **React 19** — biblioteca de interface (já vem com o Next.js).
 
 ## Estrutura de arquivos
 
 ```
 receitasdeamor/
-├── index.html        # Página inicial (HTML base)
-├── src/
-│   ├── main.tsx      # Entrada do app (importa Bootstrap e React)
-│   ├── App.tsx       # Componente principal (a página em si)
-│   ├── index.css     # Estilos próprios
-│   └── App.css       # Estilos do Vite (não usado nesta versão)
-├── public/           # Arquivos públicos (favicon, imagens)
-└── package.json      # Lista de dependências e comandos
+├── app/
+│   ├── layout.tsx         # Layout raiz: importa o CSS do Bootstrap e o <html>/<body>
+│   ├── page.tsx           # Página inicial (Server Component)
+│   ├── like-button.tsx    # Botão "Curtidas" (Client Component, usa useState)
+│   ├── bootstrap-client.tsx # Carrega o JS do Bootstrap no navegador (menu mobile)
+│   └── globals.css        # Estilos globais mínimos
+├── types/bootstrap.d.ts   # Declaração de tipo para o JS do Bootstrap
+├── public/                # Imagens e arquivos públicos
+├── next.config.ts         # Configuração do Next.js
+└── package.json           # Dependências e scripts
 ```
+
+### Conceitos importantes (Next.js App Router)
+
+- **Server Component** (padrão): roda no servidor, não envia JavaScript extra ao
+  navegador. `app/page.tsx` é um exemplo.
+- **Client Component**: precisa de interatividade (cliques, estado). Usa a diretiva
+  `"use client"` no topo do arquivo — veja `like-button.tsx` e `bootstrap-client.tsx`.
+- O CSS de bibliotecas (como o Bootstrap) é importado direto no `layout.tsx`.
 
 ## Como rodar localmente
 
@@ -36,25 +50,27 @@ Você precisa do [Node.js](https://nodejs.org) instalado.
 # instala as dependências
 npm install
 
-# sobe o site localmente (http://localhost:5173)
+# sobe o site localmente (http://localhost:3000)
 npm run dev
 
-# gera a versão de produção na pasta dist/
+# gera a versão de produção
 npm run build
 
 # pré-visualiza o build de produção
-npm run preview
+npm run start
 ```
 
 ## Publicação
 
-O site é estático (só arquivos HTML/CSS/JS). A pasta `dist/` gerada pelo
-`npm run build` é o que deve ser enviado para a plataforma de hospedagem.
-O domínio próprio (DNS já registrado) será configurado após o primeiro teste de publicação.
+O plano é publicar na **Vercel** (plataforma grátis, feita para Next.js, com HTTPS
+automático). Basta conectar este repositório GitHub à Vercel — o deploy acontece
+sozinho a cada `git push`. O domínio próprio (DNS já registrado) será configurado
+depois do primeiro teste.
 
 ## Roadmap
 
-1. Estrutura base React + TypeScript + Bootstrap. ✅
-2. Publicar em plataforma gratuita e verificar se funciona e está seguro.
+1. Estrutura base Next.js + TypeScript + Bootstrap. ✅
+2. Publicar na Vercel e verificar se funciona e está seguro (HTTPS).
 3. Conectar o domínio próprio via DNS.
 4. Adicionar mais seções e receitas.
+5. (Futuro) Backend para loja: carrinho, contas, pagamento (Stripe/Mercado Pago).
