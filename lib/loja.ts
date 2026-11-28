@@ -15,5 +15,5 @@ export const linkWhatsAppLoja = () =>
  * Fotos do site. Coloque os arquivos em /public e preencha os caminhos
  * (ex.: "/destaque.jpg"). Enquanto estiver null, aparece um espaço decorado.
  */
-export const FOTO_DESTAQUE: string | null = null;
-export const FOTO_SOCIA: string | null = null;
+export const FOTO_DESTAQUE: string | null = "/destaque.jpg";
+export const FOTO_HISTORIA: string | null = "/historia.jpg";

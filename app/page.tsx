@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Cormorant_Garamond } from "next/font/google";
 import { createClient } from "@supabase/supabase-js";
-import { FOTO_DESTAQUE, FOTO_SOCIA, linkPedido, linkWhatsAppLoja } from "@/lib/loja";
+import { FOTO_DESTAQUE, FOTO_HISTORIA, linkPedido, linkWhatsAppLoja } from "@/lib/loja";
 import WhatsAppButton from "./components/WhatsAppButton";
 import styles from "./site.module.css";
 
@@ -74,7 +74,7 @@ export default async function Home() {
 
       <section className={styles.destaque} aria-label="Foto de destaque">
         {FOTO_DESTAQUE ? (
-          <img src={FOTO_DESTAQUE} alt="Doces da Receitas de Amor" />
+          <img src={FOTO_DESTAQUE} alt="Cookie de chocolate da Receitas de Amor" fetchPriority="high" />
         ) : (
           <div className={styles.fotoReservada}>
             <img src="/coracaologo.png" alt="" aria-hidden />
@@ -112,8 +112,8 @@ export default async function Home() {
           </div>
         </div>
         <div className={styles.moldura}>
-          {FOTO_SOCIA ? (
-            <img src={FOTO_SOCIA} alt="Fundadora da Receitas de Amor" />
+          {FOTO_HISTORIA ? (
+            <img src={FOTO_HISTORIA} alt="Logo da Receitas de Amor · Confeitaria natural" />
           ) : (
             <div className={styles.fotoReservada}>
               <img src="/coracaologo.png" alt="" aria-hidden />
