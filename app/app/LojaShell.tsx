@@ -8,12 +8,13 @@ import { LOJA_EMAIL, mensagemErro, supabase, supabaseConfigurado } from "@/lib/s
 import { NotificacoesProvider } from "./Notificacoes";
 import { BotaoHistorico } from "./historico/naoVistos";
 
+// Na ordem do dia a dia da confeitaria: produzir → estocar → acompanhar → clientes → vender.
 const ABAS = [
-  { href: "/app", rotulo: "Vender", icone: "🛒" },
-  { href: "/app/estoque", rotulo: "Estoque", icone: "📦" },
   { href: "/app/producao", rotulo: "Produção", icone: "🧁" },
-  { href: "/app/clientes", rotulo: "Clientes", icone: "👥" },
+  { href: "/app/estoque", rotulo: "Estoque", icone: "📦" },
   { href: "/app/painel", rotulo: "Painel", icone: "📊" },
+  { href: "/app/clientes", rotulo: "Clientes", icone: "👥" },
+  { href: "/app", rotulo: "Vendas", icone: "🛒" },
 ];
 
 export default function LojaShell({ children }: { children: React.ReactNode }) {

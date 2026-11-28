@@ -18,6 +18,11 @@ export interface Sabor {
   descricao: string | null;
   foto_url: string | null;
   no_catalogo: boolean;
+  // Tabela nutricional
+  peso_final_g: number | null;
+  porcao_g: number | null;
+  medida_caseira: string | null;
+  porcoes_embalagem: number | null;
 }
 
 export interface Ingrediente {
@@ -26,6 +31,24 @@ export interface Ingrediente {
   unidade: Unidade;
   custo_por_unidade: number;
   atualizado_em: string;
+  // Nutrientes por 100 g (ou 100 ml)
+  kcal: number | null;
+  carboidratos_g: number | null;
+  acucares_totais_g: number | null;
+  acucares_adicionados_g: number | null;
+  proteinas_g: number | null;
+  gorduras_totais_g: number | null;
+  gorduras_saturadas_g: number | null;
+  gorduras_trans_g: number | null;
+  fibras_g: number | null;
+  sodio_mg: number | null;
+  peso_unidade_g: number | null;
+  densidade_g_ml: number | null;
+  nao_alimento: boolean;
+  contem_gluten: boolean;
+  contem_lactose: boolean;
+  alergenicos: string | null;
+  fonte_nutricional: string | null;
 }
 
 export interface ReceitaItem {

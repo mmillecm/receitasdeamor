@@ -459,3 +459,33 @@ button.item { cursor: pointer; }
 .loja .acoes.duas { display: grid; grid-template-columns: 1fr 1fr; }
 .loja .acoes.duas .btn { padding: 0 8px; font-size: 0.92rem; }
 .loja .campo input[aria-invalid="true"] { border-color: var(--perigo); background: #fdf3f2; }
+
+/* ---------- Tabela nutricional (formato IN 75/2020) ---------- */
+.loja .aviso-nutri {
+  background: #fff6e3; border: 1px solid #f0d9a8; color: #6b4300; border-radius: 12px;
+  padding: 10px 12px; margin-bottom: 12px; font-size: 0.88rem;
+}
+.loja .aviso-nutri ul { margin: 4px 0 0 18px; }
+.loja .imprimivel { background: #fff; padding: 10px; border-radius: 8px; margin-bottom: 8px; color: #000; }
+.loja .tabela-nutri { width: 100%; border-collapse: collapse; border: 2px solid #000; font-size: 0.85rem; background: #fff; color: #000; }
+.loja .tabela-nutri-cabecalho { display: grid; padding: 6px 8px; border: 2px solid #000; border-bottom: 0; background: #fff; color: #000; }
+.loja .tabela-nutri-cabecalho strong { font-size: 1rem; }
+.loja .tabela-nutri-cabecalho span { font-size: 0.8rem; }
+.loja .tabela-nutri th, .loja .tabela-nutri td { border-top: 1px solid #000; padding: 4px 6px; text-align: right; font-weight: 400; }
+.loja .tabela-nutri thead th { font-weight: 700; border-top: 2px solid #000; }
+.loja .tabela-nutri tbody th { text-align: left; }
+.loja .tabela-nutri tr.sub th { padding-left: 18px; }
+.loja .tabela-nutri tfoot td { text-align: left; font-size: 0.72rem; border-top: 2px solid #000; }
+.loja .lupa {
+  display: inline-flex; gap: 8px; align-items: center; border: 2px solid #000; padding: 6px 10px;
+  margin-bottom: 8px; font-size: 0.8rem; background: #fff; color: #000;
+}
+.loja .lupa-icone { font-size: 1.4rem; }
+.loja .alergenos { font-size: 0.8rem; margin-top: 8px; }
+
+@media print {
+  body * { visibility: hidden !important; }
+  .loja .imprimivel, .loja .imprimivel * { visibility: visible !important; }
+  .loja .imprimivel { position: absolute; left: 0; top: 0; width: 10cm; padding: 0; }
+  .loja .folha, .loja .folha-fundo { position: static; max-height: none; overflow: visible; background: none; }
+}

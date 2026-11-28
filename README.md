@@ -89,4 +89,4 @@ lib/                # cliente Supabase, tipos, formatação, upload de fotos
 Status: schema completo, autenticação e abas **Produção**, **Vender**, **Estoque**, **Clientes** e **Painel** prontas.
 Catálogo público pronto em `/` (fotos de destaque e da sócia: ver `lib/loja.ts`).
 
-Migrations: rode `0001_schema.sql`, `0002_vender.sql`, `0003_historico.sql`, `0004_fechar_dia_esvazia_bolsa.sql`, `0005_estoque.sql`, `0006_clientes.sql` e `0007_painel.sql`, nessa ordem, no SQL Editor.
+Migrations: rode `0001_schema.sql`, `0002_vender.sql`, `0003_historico.sql`, `0004_fechar_dia_esvazia_bolsa.sql`, `0005_estoque.sql`, `0006_clientes.sql`, `0007_painel.sql` e `0008_nutricional.sql`, nessa ordem, no SQL Editor.

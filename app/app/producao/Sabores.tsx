@@ -10,6 +10,14 @@ import { CampoNumero, Carregando, Folha } from "../ui";
 import { useNotificar } from "../Notificacoes";
 import { carregarCadastro, TABELAS_CADASTRO, type Cadastro } from "./dados";
 import { custoUnit } from "./Ingredientes";
+import { calcularTabela } from "@/lib/nutricional";
+import TabelaNutricional from "./TabelaNutricional";
+
+const txt = (n: number | null | undefined) => (n == null ? "" : String(n).replace(".", ","));
+const numOuNull = (t: string) => {
+  const n = parseNum(t);
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
 
 export default function Sabores() {
   const { dados, erro, carregando, recarregar } = useDados(carregarCadastro, TABELAS_CADASTRO);
@@ -164,6 +172,12 @@ function FormSabor({
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const notificar = useNotificar();
+  // Peso e porção (tabela nutricional)
+  const [pesoFinal, setPesoFinal] = useState(txt(sabor?.peso_final_g));
+  const [porcao, setPorcao] = useState(txt(sabor?.porcao_g));
+  const [medidaCaseira, setMedidaCaseira] = useState(sabor?.medida_caseira ?? "");
+  const [porcoesEmbalagem, setPorcoesEmbalagem] = useState(txt(sabor?.porcoes_embalagem));
+  const [verTabela, setVerTabela] = useState(false);
 
   const fotoPreview = useMemo(() => (foto ? URL.createObjectURL(foto) : sabor?.foto_url ?? null), [foto, sabor]);
   const ingPorId = useMemo(() => new Map(cad.ingredientes.map((i) => [i.id, i])), [cad.ingredientes]);
@@ -180,6 +194,26 @@ function FormSabor({
   const margem = precoNum > 0 ? ((precoNum - custoUnitario) / precoNum) * 100 : null;
 
   const usados = new Set(linhas.map((l) => l.ingrediente_id));
+
+  // Tabela nutricional calculada com o que está na tela (antes mesmo de salvar).
+  const tabela = useMemo(() => {
+    const id = sabor?.id ?? "novo";
+    const base = {
+      ...(sabor ?? ({} as Sabor)),
+      id,
+      rendimento: rend,
+      peso_final_g: numOuNull(pesoFinal),
+      porcao_g: numOuNull(porcao),
+      medida_caseira: medidaCaseira.trim() || null,
+      porcoes_embalagem: numOuNull(porcoesEmbalagem),
+    } as Sabor;
+    const itens = linhas
+      .filter((l) => l.ingrediente_id && parseNum(l.quantidade) > 0)
+      .map((l) => ({ sabor_id: id, ingrediente_id: l.ingrediente_id, quantidade: parseNum(l.quantidade) }));
+    return calcularTabela(base, itens, ingPorId);
+  }, [sabor, rend, pesoFinal, porcao, medidaCaseira, porcoesEmbalagem, linhas, ingPorId]);
+  const porcaoSugerida = tabela.pesoFinal && rend ? tabela.pesoFinal / rend : 0;
+  const perda = tabela.pesoCru > 0 && numOuNull(pesoFinal) ? (1 - tabela.pesoFinal / tabela.pesoCru) * 100 : null;
 
   async function salvar(e: FormEvent) {
     e.preventDefault();
@@ -205,6 +239,10 @@ function FormSabor({
         media_manual: Number.isFinite(mm) ? mm : null,
         descricao: descricao.trim() || null,
         no_catalogo: noCatalogo,
+        peso_final_g: numOuNull(pesoFinal),
+        porcao_g: numOuNull(porcao),
+        medida_caseira: medidaCaseira.trim() || null,
+        porcoes_embalagem: numOuNull(porcoesEmbalagem),
       };
       const salvo = ok<Sabor>(
         sabor
@@ -362,6 +400,56 @@ function FormSabor({
           <CampoNumero rotulo="Validade" sufixo="dias" inteiro valor={validade} aoMudar={setValidade} />
           <CampoNumero rotulo="Média manual" sufixo="un/dia" valor={mediaManual} aoMudar={setMediaManual} placeholder="opcional" />
         </div>
+
+        <h2>Peso e tabela nutricional</h2>
+        <p className="sutil" style={{ marginBottom: 10 }}>
+          Peso cru da receita (soma dos ingredientes): {num(Math.round(tabela.pesoCru), 0)} g. Pese tudo depois de assado para a
+          tabela ficar certa.
+        </p>
+        <div className="linha">
+          <CampoNumero
+            rotulo="Peso final assado"
+            sufixo="g, receita inteira"
+            valor={pesoFinal}
+            aoMudar={setPesoFinal}
+            placeholder={tabela.pesoCru ? String(Math.round(tabela.pesoCru)) : ""}
+          />
+          <CampoNumero
+            rotulo="Porção"
+            sufixo="g"
+            valor={porcao}
+            aoMudar={setPorcao}
+            placeholder={porcaoSugerida ? `${Math.round(porcaoSugerida)} (1 un)` : ""}
+          />
+        </div>
+        {perda != null && (
+          <p className="sutil" style={{ marginTop: -6, marginBottom: 10 }}>
+            Perda no forno: {num(perda, 0)}% · cada unidade pronta ≈ {num(Math.round(porcaoSugerida), 0)} g
+          </p>
+        )}
+        <div className="linha">
+          <label className="campo">
+            Medida caseira
+            <input value={medidaCaseira} onChange={(e) => setMedidaCaseira(e.target.value)} placeholder="1 unidade" />
+          </label>
+          <CampoNumero
+            rotulo="Porções por embalagem"
+            valor={porcoesEmbalagem}
+            aoMudar={setPorcoesEmbalagem}
+            placeholder="1"
+          />
+        </div>
+        <button type="button" className="btn largo" onClick={() => setVerTabela(!verTabela)} style={{ marginBottom: 12 }}>
+          {verTabela ? "Esconder tabela nutricional" : `Ver tabela nutricional${tabela.completa ? "" : " (incompleta)"}`}
+        </button>
+        {verTabela && (
+          <>
+            <TabelaNutricional t={tabela} titulo={`${cad.produtos.find((p) => p.id === produtoId)?.nome ?? ""} ${nome}`.trim()} />
+            <button type="button" className="btn largo" onClick={() => window.print()} style={{ margin: "8px 0 12px" }}>
+              🖨️ Imprimir tabela
+            </button>
+          </>
+        )}
 
         <h2>Catálogo</h2>
         {fotoPreview && (

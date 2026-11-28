@@ -8,6 +8,13 @@ import type { Ingrediente, Unidade } from "@/lib/types";
 import { CampoNumero, Carregando, Folha } from "../ui";
 import { useNotificar } from "../Notificacoes";
 import { carregarCadastro, TABELAS_CADASTRO } from "./dados";
+import { NUTRIENTES, temNutricao, type ChaveNutriente } from "@/lib/nutricional";
+
+const paraTexto = (n: number | null | undefined) => (n == null ? "" : String(n).replace(".", ","));
+const paraNumero = (t: string) => {
+  const n = parseNum(t);
+  return Number.isFinite(n) ? n : null;
+};
 
 /** Custo por unidade com casas suficientes para valores como R$ 0,0123/g. */
 export const custoUnit = (v: number) =>
@@ -34,7 +41,10 @@ export default function Ingredientes() {
           return (
             <button key={i.id} className="item" onClick={() => setEditando(i)}>
               <div className="corpo">
-                <h3>{i.nome}</h3>
+                <h3>
+                  {i.nome}
+                  {!temNutricao(i) && <span className="selo neutro">sem tabela nutricional</span>}
+                </h3>
                 <div className="sutil">
                   {usos} {usos === 1 ? "receita" : "receitas"} · atualizado {dataLocalBR(i.atualizado_em)}
                 </div>
@@ -92,6 +102,19 @@ function FormIngrediente({
   const [enviando, setEnviando] = useState(false);
   const notificar = useNotificar();
 
+  // Informação nutricional (por 100 g ou 100 ml)
+  const [nut, setNut] = useState<Record<ChaveNutriente, string>>(
+    () => Object.fromEntries(NUTRIENTES.map((n) => [n.chave, paraTexto(ingrediente?.[n.chave])])) as Record<ChaveNutriente, string>,
+  );
+  const [pesoUnidade, setPesoUnidade] = useState(paraTexto(ingrediente?.peso_unidade_g));
+  const [densidade, setDensidade] = useState(paraTexto(ingrediente?.densidade_g_ml));
+  const [naoAlimento, setNaoAlimento] = useState(ingrediente?.nao_alimento ?? false);
+  const [gluten, setGluten] = useState(ingrediente?.contem_gluten ?? false);
+  const [lactose, setLactose] = useState(ingrediente?.contem_lactose ?? false);
+  const [alergenicos, setAlergenicos] = useState(ingrediente?.alergenicos ?? "");
+  const [fonte, setFonte] = useState(ingrediente?.fonte_nutricional ?? "");
+  const [abrirNutricao, setAbrirNutricao] = useState(!!ingrediente && !temNutricao(ingrediente));
+
   const calc = parseNum(preco) / parseNum(tamanho);
   const calcValido = Number.isFinite(calc) && calc >= 0;
 
@@ -111,7 +134,19 @@ function FormIngrediente({
     e.preventDefault();
     const valor = parseNum(custo);
     if (!(valor >= 0)) return setErro("Informe o custo por unidade.");
-    const linha = { nome: nome.trim(), unidade, custo_por_unidade: valor };
+    const linha = {
+      nome: nome.trim(),
+      unidade,
+      custo_por_unidade: valor,
+      ...Object.fromEntries(NUTRIENTES.map((n) => [n.chave, naoAlimento ? null : paraNumero(nut[n.chave])])),
+      peso_unidade_g: unidade === "un" ? paraNumero(pesoUnidade) : null,
+      densidade_g_ml: unidade === "ml" ? paraNumero(densidade) : null,
+      nao_alimento: naoAlimento,
+      contem_gluten: !naoAlimento && gluten,
+      contem_lactose: !naoAlimento && lactose,
+      alergenicos: naoAlimento ? null : alergenicos.trim() || null,
+      fonte_nutricional: fonte.trim() || null,
+    };
     const t = supabase().from("ingredientes");
     executar(
       () => (ingrediente ? t.update(linha).eq("id", ingrediente.id) : t.insert(linha)),
@@ -159,6 +194,78 @@ function FormIngrediente({
           <p className="sutil" style={{ marginTop: -6, marginBottom: 12 }}>
             {unidade === "un" ? `${brl(parseNum(custo))} cada` : `${brl(parseNum(custo) * 1000)} por ${unidade === "g" ? "kg" : "litro"}`}
           </p>
+        )}
+
+        <label className="check">
+          <input type="checkbox" checked={naoAlimento} onChange={(e) => setNaoAlimento(e.target.checked)} />
+          Não é alimento (embalagem, etiqueta…) — fica fora da tabela nutricional
+        </label>
+
+        {!naoAlimento && (
+          <div className="cartao">
+            <button type="button" className="linha-sabor" style={{ padding: 0, minHeight: 40 }} onClick={() => setAbrirNutricao(!abrirNutricao)}>
+              <div className="corpo">
+                <h3>Informação nutricional</h3>
+                <div className="sutil">por 100 {unidade === "ml" ? "ml" : "g"} · do rótulo ou da TACO</div>
+              </div>
+              <span className="seta" aria-hidden>
+                {abrirNutricao ? "▴" : "▾"}
+              </span>
+            </button>
+
+            {abrirNutricao && (
+              <div style={{ marginTop: 12 }}>
+                {unidade === "un" && (
+                  <CampoNumero
+                    rotulo="Peso de 1 unidade"
+                    sufixo="g"
+                    valor={pesoUnidade}
+                    aoMudar={setPesoUnidade}
+                    placeholder="ex.: 1 ovo = 50"
+                  />
+                )}
+                {unidade === "ml" && (
+                  <CampoNumero
+                    rotulo="Densidade"
+                    sufixo="g por ml"
+                    valor={densidade}
+                    aoMudar={setDensidade}
+                    placeholder="vazio = 1 (água, leites)"
+                  />
+                )}
+                <div className="linha">
+                  {NUTRIENTES.map((n) => (
+                    <CampoNumero
+                      key={n.chave}
+                      rotulo={n.rotulo}
+                      sufixo={n.unidade}
+                      valor={nut[n.chave]}
+                      aoMudar={(v) => setNut((c) => ({ ...c, [n.chave]: v }))}
+                    />
+                  ))}
+                </div>
+                <p className="sutil" style={{ marginTop: -4, marginBottom: 12 }}>
+                  Preencha pelo menos o valor energético. Campos vazios contam como zero.
+                </p>
+                <label className="check">
+                  <input type="checkbox" checked={gluten} onChange={(e) => setGluten(e.target.checked)} />
+                  Contém glúten
+                </label>
+                <label className="check">
+                  <input type="checkbox" checked={lactose} onChange={(e) => setLactose(e.target.checked)} />
+                  Contém lactose
+                </label>
+                <label className="campo">
+                  Alérgenos (separados por vírgula)
+                  <input value={alergenicos} onChange={(e) => setAlergenicos(e.target.value)} placeholder="ex.: amêndoa, ovo, soja" />
+                </label>
+                <label className="campo">
+                  Fonte dos dados
+                  <input value={fonte} onChange={(e) => setFonte(e.target.value)} placeholder="ex.: rótulo Marca X, TACO" />
+                </label>
+              </div>
+            )}
+          </div>
         )}
 
         {erro && <p className="erro">{erro}</p>}
