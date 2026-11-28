@@ -1,7 +1,34 @@
 import type { Metadata } from "next";
-import "bootstrap/dist/css/bootstrap.min.css";
+import { Poppins, Pacifico, Great_Vibes, Belleza } from "next/font/google";
 import "./globals.css";
-import BootstrapClient from "./bootstrap-client";
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-poppins",
+  display: "swap",
+});
+
+const pacifico = Pacifico({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-pacifico",
+  display: "swap",
+});
+
+const greatVibes = Great_Vibes({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-great-vibes",
+  display: "swap",
+});
+
+const belleza = Belleza({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-belleza",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Receitas de Amor",
@@ -14,9 +41,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" className={`${poppins.variable} ${pacifico.variable} ${greatVibes.variable} ${belleza.variable}`}>
       <body>
-        <BootstrapClient />
         {children}
       </body>
     </html>

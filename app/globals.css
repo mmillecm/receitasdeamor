@@ -8,3 +8,16 @@ html,
 body {
   max-width: 100%;
 }
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-poppins), system-ui, sans-serif;
+  background-color: #f8f4e8;
+}
+
+.font-display {
+  font-family: var(--font-pacifico), cursive;
+}
