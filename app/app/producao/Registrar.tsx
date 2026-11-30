@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import { mensagemErro, supabase } from "@/lib/supabase";
 import { ok, useDados } from "@/lib/useDados";
-import { brl, dataBR, diasAte, hojeISO, num, parseNum, somaDias } from "@/lib/format";
+import { brl, dataBR, diasAte, hojeISO, num, somaDias } from "@/lib/format";
 import type { Lote, SugestaoProducao } from "@/lib/types";
 import { Carregando } from "../ui";
 import { useNotificar } from "../Notificacoes";
@@ -38,7 +38,6 @@ export default function Registrar() {
   );
 
   const [saborId, setSaborId] = useState("");
-  const [receitas, setReceitas] = useState("1");
   const [qtd, setQtd] = useState("");
   const [dataProducao, setDataProducao] = useState(hojeISO());
   const [dataValidade, setDataValidade] = useState("");
@@ -60,12 +59,10 @@ export default function Registrar() {
 
   const sabor = cad.dados?.sabores.find((s) => s.id === saborId);
   const sug = sabor ? sugPorSabor.get(sabor.id) : undefined;
-  const nReceitas = parseNum(receitas);
 
   // Valores sugeridos (o usuário pode editar)
-  const qtdSugerida = sabor && nReceitas > 0 ? Math.ceil(nReceitas * sabor.rendimento) : 0;
   const validadeSugerida = sabor ? somaDias(dataProducao, sabor.validade_dias) : "";
-  const qtdFinal = qtd === "" ? qtdSugerida : Number(qtd);
+  const qtdFinal = Number(qtd) || 0;
   const validadeFinal = dataValidade || validadeSugerida;
   const custoUnit = sabor ? cad.dados?.custos.get(sabor.id)?.custo_unitario ?? 0 : 0;
 
@@ -86,35 +83,31 @@ export default function Registrar() {
         produto: p,
         sabores: cad.dados!.sabores
           .filter((s) => s.produto_id === p.id && s.ativo)
-          .sort((a, b) => (sugPorSabor.get(b.id)?.receitas ?? 0) - (sugPorSabor.get(a.id)?.receitas ?? 0)),
+          .sort((a, b) => (sugPorSabor.get(b.id)?.necessidade ?? 0) - (sugPorSabor.get(a.id)?.necessidade ?? 0)),
       }))
       .filter((g) => g.sabores.length > 0);
   }, [cad.dados, sugPorSabor]);
 
   function escolher(id: string) {
     setSaborId(id);
-    setReceitas(String(sugPorSabor.get(id)?.receitas ?? 1));
-    setQtd("");
+    const n = sugPorSabor.get(id)?.necessidade;
+    setQtd(n ? String(n) : "");
     setDataValidade("");
     setMsg(null);
     requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
   }
 
-  function somarReceitas(delta: number) {
-    const atual = nReceitas > 0 ? nReceitas : 0;
-    const novo = Math.max(0.5, atual + delta);
-    setReceitas(String(novo).replace(".", ","));
-    setQtd("");
+  function somarQtd(delta: number) {
+    setQtd(String(Math.max(1, qtdFinal + delta)));
   }
 
   async function registrar(e: FormEvent) {
     e.preventDefault();
-    if (!sabor || !(nReceitas > 0) || !(qtdFinal > 0)) return;
+    if (!sabor || !(qtdFinal > 0)) return;
     setEnviando(true);
     setMsg(null);
     const { error } = await supabase().rpc("registrar_producao", {
       p_sabor_id: sabor.id,
-      p_receitas_feitas: nReceitas,
       p_qtd_produzida: qtdFinal,
       p_data_producao: dataProducao,
       p_data_validade: validadeFinal,
@@ -127,10 +120,9 @@ export default function Registrar() {
     notificar({
       tipo: "ok",
       titulo: `Lote registrado: ${qtdFinal} un`,
-      detalhe: `${nomes.get(sabor.id)} · ${receitas} rec. · vence ${dataBR(validadeFinal)}`,
+      detalhe: `${nomes.get(sabor.id)} · ${brl(custoUnit * qtdFinal)} · vence ${dataBR(validadeFinal)}`,
     });
     setSaborId("");
-    setReceitas("1");
     setQtd("");
     setDataValidade("");
     lotes.recarregar();
@@ -183,7 +175,7 @@ export default function Registrar() {
                     <button key={s.id} type="button" className={cls} onClick={() => escolher(s.id)} aria-pressed={s.id === saborId}>
                       <strong>{s.nome}</strong>
                       <span className="sutil">
-                        {sg ? `fazer ${sg.receitas} ${sg.receitas === 1 ? "receita" : "receitas"}` : "em dia"}
+                        {sg ? `fazer ${sg.necessidade} un` : "em dia"}
                       </span>
                     </button>
                   );
@@ -206,37 +198,26 @@ export default function Registrar() {
 
           <div className="passo" style={{ marginBottom: 12 }}>
             <div>
-              <strong>Receitas</strong>
-              <div className="sutil">{sabor.rendimento} un cada</div>
+              <strong>Unidades prontas</strong>
+              <div className="sutil">{brl(custoUnit)} cada</div>
             </div>
             <div className="stepper">
-              <button type="button" onClick={() => somarReceitas(-1)} aria-label="Menos uma receita">
+              <button type="button" onClick={() => somarQtd(-1)} aria-label="Menos uma unidade">
                 −
               </button>
               <input
-                inputMode="decimal"
-                aria-label="Receitas feitas"
-                value={receitas}
-                onChange={(e) => {
-                  setReceitas(e.target.value.replace(/[^\d.,]/g, ""));
-                  setQtd("");
-                }}
+                inputMode="numeric"
+                aria-label="Unidades prontas"
+                value={qtd}
+                placeholder="0"
+                onChange={(e) => setQtd(e.target.value.replace(/[^\d]/g, ""))}
               />
-              <button type="button" onClick={() => somarReceitas(1)} aria-label="Mais uma receita">
+              <button type="button" onClick={() => somarQtd(1)} aria-label="Mais uma unidade">
                 +
               </button>
             </div>
           </div>
 
-          <label className="campo">
-            Unidades produzidas
-            <input
-              inputMode="numeric"
-              value={qtd}
-              placeholder={qtdSugerida ? String(qtdSugerida) : ""}
-              onChange={(e) => setQtd(e.target.value.replace(/[^\d]/g, ""))}
-            />
-          </label>
           <div className="linha">
             <label className="campo">
               Produção
@@ -264,12 +245,12 @@ export default function Registrar() {
 
           <p className="sutil">
             Custo {brl(custoUnit)}/un · total {brl(custoUnit * qtdFinal)}
-            {custoUnit === 0 && " (cadastre a receita do sabor para calcular)"}
+            {custoUnit === 0 && " (monte a composição do sabor para calcular)"}
           </p>
           {msg && !msg.ok && <p className="erro">{msg.texto}</p>}
           <button
             className="btn primario largo grande"
-            disabled={enviando || !(nReceitas > 0) || !(qtdFinal > 0)}
+            disabled={enviando || !(qtdFinal > 0)}
             style={{ marginTop: 12 }}
           >
             {enviando ? "Registrando…" : `Registrar lote · ${qtdFinal || 0} un`}
@@ -288,7 +269,7 @@ export default function Registrar() {
               <div className="corpo">
                 <h3>{nomes.get(l.sabor_id) ?? "—"}</h3>
                 <div className="sutil">
-                  {dataBR(l.data_producao)} · {num(l.receitas_feitas)} rec. · {brl(l.custo_unitario)}/un
+                  {dataBR(l.data_producao)} · {brl(l.custo_unitario)}/un · total {brl(l.custo_unitario * l.qtd_produzida)}
                 </div>
               </div>
               <div className="valor">

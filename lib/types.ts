@@ -12,14 +12,12 @@ export interface Sabor {
   nome: string;
   preco_venda: number;
   validade_dias: number;
-  rendimento: number;
   media_manual: number | null;
   ativo: boolean;
   descricao: string | null;
   foto_url: string | null;
   no_catalogo: boolean;
-  // Tabela nutricional
-  peso_final_g: number | null;
+  // Tabela nutricional (porção vazia = peso de 1 unidade)
   porcao_g: number | null;
   medida_caseira: string | null;
   porcoes_embalagem: number | null;
@@ -51,6 +49,30 @@ export interface Ingrediente {
   fonte_nutricional: string | null;
 }
 
+/** Receita base (massa, recheio…). Rende `rendimento_g` gramas de peso final. */
+export interface Receita {
+  id: string;
+  nome: string;
+  rendimento_g: number;
+  ativo: boolean;
+  atualizado_em: string;
+}
+
+/** Ingrediente de uma receita base, na unidade do ingrediente. */
+export interface ReceitaIngrediente {
+  receita_id: string;
+  ingrediente_id: string;
+  quantidade: number;
+}
+
+/** Gramas de uma receita base em 1 unidade do sabor. */
+export interface SaborReceita {
+  sabor_id: string;
+  receita_id: string;
+  gramas: number;
+}
+
+/** Item avulso de 1 unidade do sabor (embalagem, decoração…). */
 export interface ReceitaItem {
   sabor_id: string;
   ingrediente_id: string;
@@ -61,15 +83,19 @@ export interface Lote {
   id: string;
   sabor_id: string;
   qtd_produzida: number;
-  receitas_feitas: number;
   data_producao: string;
   data_validade: string;
   custo_unitario: number;
 }
 
+export interface CustoReceita {
+  receita_id: string;
+  custo_total: number;
+  custo_por_g: number;
+}
+
 export interface CustoSabor {
   sabor_id: string;
-  custo_receita: number;
   custo_unitario: number;
 }
 
@@ -77,10 +103,8 @@ export interface SugestaoProducao {
   sabor_id: string;
   produto: string;
   sabor: string;
-  rendimento: number;
   media_diaria: number;
   fonte_media: "historico" | "manual" | "produto" | "sem_dados";
   estoque_util: number;
-  necessidade: number;
-  receitas: number;
+  necessidade: number; // unidades a produzir
 }

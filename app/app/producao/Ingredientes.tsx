@@ -37,7 +37,9 @@ export default function Ingredientes() {
       {dados && lista.length === 0 && <div className="vazio">Nenhum ingrediente encontrado.</div>}
       <div className="lista">
         {lista.map((i) => {
-          const usos = dados!.itens.filter((r) => r.ingrediente_id === i.id).length;
+          const usos =
+            dados!.itens.filter((r) => r.ingrediente_id === i.id).length +
+            dados!.receitaIngredientes.filter((r) => r.ingrediente_id === i.id).length;
           return (
             <button key={i.id} className="item" onClick={() => setEditando(i)}>
               <div className="corpo">
@@ -69,7 +71,11 @@ export default function Ingredientes() {
       {editando && (
         <FormIngrediente
           ingrediente={editando === "novo" ? null : editando}
-          emUso={editando !== "novo" && !!dados?.itens.some((r) => r.ingrediente_id === editando.id)}
+          emUso={
+            editando !== "novo" &&
+            !!dados &&
+            [...dados.itens, ...dados.receitaIngredientes].some((r) => r.ingrediente_id === editando.id)
+          }
           aoFechar={() => setEditando(null)}
           aoSalvar={() => {
             setEditando(null);

@@ -1,4 +1,4 @@
-import type { Ingrediente, ReceitaItem, Sabor } from "./types";
+import type { Ingrediente, Receita, ReceitaIngrediente, Sabor } from "./types";
 
 /**
  * Tabela nutricional estimada a partir da receita (RDC 429/2020 e IN 75/2020 da ANVISA).
@@ -40,9 +40,7 @@ export function gramas(ing: Ingrediente, quantidade: number): number | null {
 export const temNutricao = (ing: Ingrediente) => ing.nao_alimento || ing.kcal != null;
 
 export interface Tabela {
-  pesoCru: number;
-  pesoFinal: number;
-  pesoFinalInformado: boolean;
+  pesoUnidade: number; // g de 1 unidade pronta
   porcao: number;
   medidaCaseira: string;
   porcoesEmbalagem: number;
@@ -58,51 +56,103 @@ export interface Tabela {
   completa: boolean;
 }
 
-export function calcularTabela(sabor: Sabor, itens: ReceitaItem[], ingredientes: Map<string, Ingrediente>): Tabela {
-  const total = zero();
-  let pesoCru = 0;
-  const semDados: string[] = [];
-  const semPeso: string[] = [];
-  const alerg = new Set<string>();
-  let gluten = false;
-  let lactose = false;
+/** Nutrientes de uma lista de ingredientes (soma, em valores absolutos) e o peso cru em gramas. */
+interface Soma {
+  total: Valores;
+  peso: number;
+  semDados: Set<string>;
+  semPeso: Set<string>;
+  alerg: Set<string>;
+  gluten: boolean;
+  lactose: boolean;
+}
 
-  for (const it of itens.filter((i) => i.sabor_id === sabor.id)) {
+const somaVazia = (): Soma => ({
+  total: zero(),
+  peso: 0,
+  semDados: new Set(),
+  semPeso: new Set(),
+  alerg: new Set(),
+  gluten: false,
+  lactose: false,
+});
+
+/** Soma os ingredientes em `s`. `fator` multiplica as quantidades (fração de receita). */
+function somar(s: Soma, itens: { ingrediente_id: string; quantidade: number }[], ingredientes: Map<string, Ingrediente>, fator = 1) {
+  for (const it of itens) {
     const ing = ingredientes.get(it.ingrediente_id);
     if (!ing || ing.nao_alimento) continue;
-    gluten ||= ing.contem_gluten;
-    lactose ||= ing.contem_lactose;
-    for (const a of (ing.alergenicos ?? "").split(",")) if (a.trim()) alerg.add(a.trim().toLowerCase());
+    s.gluten ||= ing.contem_gluten;
+    s.lactose ||= ing.contem_lactose;
+    for (const a of (ing.alergenicos ?? "").split(",")) if (a.trim()) s.alerg.add(a.trim().toLowerCase());
 
     const g = gramas(ing, Number(it.quantidade));
     if (g == null) {
-      semPeso.push(ing.nome);
+      s.semPeso.add(ing.nome);
       continue;
     }
-    pesoCru += g;
+    s.peso += g * fator;
     if (ing.kcal == null) {
-      semDados.push(ing.nome);
+      s.semDados.add(ing.nome);
       continue;
     }
-    for (const n of NUTRIENTES) total[n.chave] += (Number(ing[n.chave] ?? 0) * g) / 100;
+    for (const n of NUTRIENTES) s.total[n.chave] += ((Number(ing[n.chave] ?? 0) * g) / 100) * fator;
   }
+}
 
-  const pesoFinalInformado = !!sabor.peso_final_g;
-  const pesoFinal = Number(sabor.peso_final_g ?? pesoCru) || 0;
-  const porcao = Number(sabor.porcao_g ?? (pesoFinal && sabor.rendimento ? pesoFinal / sabor.rendimento : 0));
+/** Peso cru da receita base (soma dos ingredientes em gramas). */
+export function pesoCruReceita(itens: { ingrediente_id: string; quantidade: number }[], ingredientes: Map<string, Ingrediente>) {
+  const s = somaVazia();
+  somar(s, itens, ingredientes);
+  return s.peso;
+}
+
+export interface Composicao {
+  /** Gramas de cada receita base em 1 unidade. */
+  partes: { receita_id: string; gramas: number }[];
+  /** Ingredientes avulsos em 1 unidade (embalagem não conta). */
+  itens: { ingrediente_id: string; quantidade: number }[];
+}
+
+/**
+ * Tabela de 1 unidade do sabor. Cada receita base entra na proporção
+ * gramas usadas ÷ rendimento (peso final), então a perda no forno já fica embutida.
+ */
+export function calcularTabela(
+  sabor: Pick<Sabor, "porcao_g" | "medida_caseira" | "porcoes_embalagem">,
+  comp: Composicao,
+  ingredientes: Map<string, Ingrediente>,
+  receitas: Map<string, Receita>,
+  receitaIngredientes: ReceitaIngrediente[],
+): Tabela {
+  const s = somaVazia();
+  let pesoUnidade = 0;
+
+  for (const p of comp.partes) {
+    const r = receitas.get(p.receita_id);
+    const g = Number(p.gramas);
+    if (!r || !(g > 0) || !(r.rendimento_g > 0)) continue;
+    pesoUnidade += g;
+    const pesoAntes = s.peso;
+    somar(s, receitaIngredientes.filter((i) => i.receita_id === r.id), ingredientes, g / r.rendimento_g);
+    s.peso = pesoAntes; // o peso da parte é o peso pronto (g), não o cru
+  }
+  const antes = s.peso;
+  somar(s, comp.itens, ingredientes);
+  pesoUnidade += s.peso - antes;
+
+  const porcao = Number(sabor.porcao_g ?? pesoUnidade) || 0;
   const por100 = zero();
   const porPorcao = zero();
   const vd: Tabela["vd"] = {};
   for (const n of NUTRIENTES) {
-    por100[n.chave] = pesoFinal ? (total[n.chave] / pesoFinal) * 100 : 0;
+    por100[n.chave] = pesoUnidade ? (s.total[n.chave] / pesoUnidade) * 100 : 0;
     porPorcao[n.chave] = (por100[n.chave] * porcao) / 100;
     if (n.vd) vd[n.chave] = (porPorcao[n.chave] / n.vd) * 100;
   }
 
   return {
-    pesoCru,
-    pesoFinal,
-    pesoFinalInformado,
+    pesoUnidade,
     porcao,
     medidaCaseira: sabor.medida_caseira || "1 unidade",
     porcoesEmbalagem: Number(sabor.porcoes_embalagem ?? 1),
@@ -110,12 +160,12 @@ export function calcularTabela(sabor: Sabor, itens: ReceitaItem[], ingredientes:
     porPorcao,
     vd,
     lupa: LUPA.filter((l) => por100[l.chave] >= l.limite).map((l) => l.texto),
-    semDados,
-    semPeso,
-    gluten,
-    lactose,
-    alergenicos: [...alerg].sort(),
-    completa: semDados.length === 0 && semPeso.length === 0 && pesoFinalInformado && pesoCru > 0,
+    semDados: [...s.semDados],
+    semPeso: [...s.semPeso],
+    gluten: s.gluten,
+    lactose: s.lactose,
+    alergenicos: [...s.alerg].sort(),
+    completa: s.semDados.size === 0 && s.semPeso.size === 0 && pesoUnidade > 0,
   };
 }
 

@@ -13,10 +13,9 @@ export default function TabelaNutricional({ t, titulo }: { t: Tabela; titulo: st
         <div className="aviso-nutri">
           <strong>Tabela incompleta (estimativa parcial)</strong>
           <ul>
-            {!t.pesoFinalInformado && <li>Informe o peso final da receita depois de assada (usando o peso cru: {g(t.pesoCru)} g).</li>}
             {t.semDados.length > 0 && <li>Sem informação nutricional: {t.semDados.join(", ")}.</li>}
             {t.semPeso.length > 0 && <li>Sem peso por unidade: {t.semPeso.join(", ")}.</li>}
-            {t.pesoCru === 0 && <li>Cadastre a receita (ingredientes e quantidades).</li>}
+            {t.pesoUnidade === 0 && <li>Monte a composição de 1 unidade (receitas base em gramas).</li>}
           </ul>
         </div>
       )}
@@ -84,7 +83,7 @@ export default function TabelaNutricional({ t, titulo }: { t: Tabela; titulo: st
       </div>
 
       <p className="sutil" style={{ fontSize: "0.8rem" }}>
-        Estimativa calculada pela receita (peso cru {g(t.pesoCru)} g → pronto {g(t.pesoFinal)} g). Antes de usar no rótulo,
+        Estimativa calculada pelas receitas base (1 unidade ≈ {g(t.pesoUnidade)} g). Antes de usar no rótulo,
         confira os arredondamentos e as regras da RDC 429/2020 e IN 75/2020.
       </p>
     </div>
