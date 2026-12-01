@@ -3,7 +3,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { mensagemErro, supabase } from "@/lib/supabase";
 import { ok, useDados } from "@/lib/useDados";
-import { brl, num, parseNum } from "@/lib/format";
+import { brl, casaBusca, num, parseNum } from "@/lib/format";
 import { enviarFotoSabor } from "@/lib/foto";
 import type { Sabor } from "@/lib/types";
 import { CampoNumero, Carregando, Folha } from "../ui";
@@ -29,7 +29,6 @@ export default function Sabores() {
 
   const grupos = useMemo(() => {
     if (!dados) return [];
-    const termo = busca.trim().toLowerCase();
     return dados.produtos
       .filter((p) => !produtoFiltro || p.id === produtoFiltro)
       .map((p) => ({
@@ -38,7 +37,7 @@ export default function Sabores() {
           (s) =>
             s.produto_id === p.id &&
             (verArquivados || (s.ativo && p.ativo)) &&
-            (!termo || s.nome.toLowerCase().includes(termo)),
+            casaBusca(s.nome, busca),
         ),
       }))
       .filter((g) => g.sabores.length > 0);

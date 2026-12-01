@@ -1,6 +1,7 @@
 "use client";
 
-import { parseNum } from "@/lib/format";
+import { useId, useState, type KeyboardEvent } from "react";
+import { casaBusca, parseNum } from "@/lib/format";
 
 export interface Linha {
   id: string;
@@ -47,18 +48,12 @@ export default function ListaItens({
         const op = porId.get(l.id);
         return (
           <div key={idx} className="receita-item">
-            <label className="campo" style={{ margin: 0 }}>
-              <select aria-label={rotuloItem} value={l.id} onChange={(e) => mudar(idx, { id: e.target.value })}>
-                <option value="">{rotuloItem}…</option>
-                {opcoes
-                  .filter((o) => o.id === l.id || !usados.has(o.id))
-                  .map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {o.rotulo} ({o.unidade})
-                    </option>
-                  ))}
-              </select>
-            </label>
+            <SeletorBusca
+              rotulo={rotuloItem}
+              valor={l.id}
+              opcoes={opcoes.filter((o) => o.id === l.id || !usados.has(o.id))}
+              aoEscolher={(id) => mudar(idx, { id })}
+            />
             <input
               aria-label={`Quantidade${op ? ` em ${op.unidade}` : ""}`}
               inputMode="decimal"
@@ -88,5 +83,98 @@ export default function ListaItens({
         </button>
       )}
     </>
+  );
+}
+
+/** Campo onde se digita parte do nome e escolhe na lista filtrada (ignora acentos). */
+function SeletorBusca({
+  rotulo,
+  valor,
+  opcoes,
+  aoEscolher,
+}: {
+  rotulo: string;
+  valor: string;
+  opcoes: Opcao[];
+  aoEscolher: (id: string) => void;
+}) {
+  const [aberto, setAberto] = useState(false);
+  const [texto, setTexto] = useState("");
+  const [destaque, setDestaque] = useState(0);
+  const listaId = useId();
+  const escolhida = opcoes.find((o) => o.id === valor);
+  const filtradas = opcoes.filter((o) => casaBusca(o.rotulo, texto));
+
+  function escolher(o: Opcao) {
+    aoEscolher(o.id);
+    setAberto(false);
+    setTexto("");
+  }
+
+  function tecla(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setAberto(true);
+      setDestaque((d) => Math.min(d + 1, filtradas.length - 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setDestaque((d) => Math.max(d - 1, 0));
+    } else if (e.key === "Enter" && aberto) {
+      e.preventDefault(); // não envia o formulário
+      if (filtradas[destaque]) escolher(filtradas[destaque]);
+    } else if (e.key === "Escape") {
+      setAberto(false);
+      setTexto("");
+    }
+  }
+
+  return (
+    <div className="seletor">
+      <input
+        role="combobox"
+        aria-label={rotulo}
+        aria-expanded={aberto}
+        aria-controls={listaId}
+        aria-autocomplete="list"
+        placeholder={escolhida ? `${escolhida.rotulo} (${escolhida.unidade})` : `Buscar ${rotulo.toLowerCase()}…`}
+        className={escolhida && !aberto ? "escolhido" : undefined}
+        value={aberto ? texto : escolhida ? `${escolhida.rotulo} (${escolhida.unidade})` : ""}
+        onFocus={() => {
+          setAberto(true);
+          setTexto("");
+          setDestaque(0);
+        }}
+        onChange={(e) => {
+          setTexto(e.target.value);
+          setDestaque(0);
+          setAberto(true);
+        }}
+        onBlur={() => {
+          setAberto(false);
+          setTexto("");
+        }}
+        onKeyDown={tecla}
+      />
+      {aberto && (
+        <ul id={listaId} role="listbox" className="seletor-lista">
+          {filtradas.length === 0 && <li className="vazia">Nada encontrado</li>}
+          {filtradas.map((o, i) => (
+            <li
+              key={o.id}
+              role="option"
+              aria-selected={o.id === valor}
+              className={i === destaque ? "destaque" : undefined}
+              // mousedown (antes do blur do campo) para o clique valer
+              onMouseDown={(e) => {
+                e.preventDefault();
+                escolher(o);
+              }}
+            >
+              {o.rotulo} <span className="sutil">({o.unidade})</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

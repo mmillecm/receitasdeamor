@@ -3,7 +3,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { mensagemErro, supabase } from "@/lib/supabase";
 import { ok, useDados } from "@/lib/useDados";
-import { brl, num, parseNum } from "@/lib/format";
+import { brl, casaBusca, num, parseNum } from "@/lib/format";
 import { pesoCruReceita } from "@/lib/nutricional";
 import type { Receita } from "@/lib/types";
 import { CampoNumero, Carregando, Folha } from "../ui";
@@ -17,8 +17,9 @@ export default function Receitas() {
   const { dados, erro, carregando, recarregar } = useDados(carregarCadastro, TABELAS_CADASTRO);
   const [editando, setEditando] = useState<Receita | "novo" | null>(null);
   const [verArquivados, setVerArquivados] = useState(false);
+  const [busca, setBusca] = useState("");
 
-  const lista = dados?.receitas.filter((r) => verArquivados || r.ativo) ?? [];
+  const lista = dados?.receitas.filter((r) => (verArquivados || r.ativo) && casaBusca(r.nome, busca)) ?? [];
 
   return (
     <>
@@ -26,6 +27,9 @@ export default function Receitas() {
       <p className="sutil" style={{ marginBottom: 10 }}>
         Massas, recheios e coberturas. Cada sabor usa essas receitas em gramas.
       </p>
+      <label className="campo busca">
+        <input type="search" placeholder="Buscar receita" value={busca} onChange={(e) => setBusca(e.target.value)} />
+      </label>
       <label className="check">
         <input type="checkbox" checked={verArquivados} onChange={(e) => setVerArquivados(e.target.checked)} />
         Mostrar arquivados
@@ -34,7 +38,9 @@ export default function Receitas() {
         <div className="vazio">Cadastre os ingredientes primeiro (aba Ingredientes).</div>
       )}
       {dados && dados.ingredientes.length > 0 && lista.length === 0 && (
-        <div className="vazio">Nenhuma receita. Ex.: Massa de brownie, Recheio de brigadeiro…</div>
+        <div className="vazio">
+          {busca.trim() ? "Nenhuma receita encontrada." : "Nenhuma receita. Ex.: Massa de brownie, Recheio de brigadeiro…"}
+        </div>
       )}
       <div className="lista">
         {lista.map((r) => {

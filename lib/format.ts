@@ -12,6 +12,13 @@ export function parseNum(s: string): number {
   return t === "" ? NaN : Number(t);
 }
 
+/** Texto para busca: minúsculo e sem acento ("Açúcar" → "acucar"). */
+export const paraBusca = (s: string) =>
+  s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+
+/** O nome contém o termo da busca? Ignora maiúsculas e acentos. Termo vazio = tudo. */
+export const casaBusca = (nome: string, termo: string) => !termo || paraBusca(nome).includes(paraBusca(termo));
+
 /** Data ISO (yyyy-mm-dd) de hoje no fuso local do celular. */
 export function hojeISO(): string {
   const d = new Date();

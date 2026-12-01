@@ -448,6 +448,18 @@ button.item { cursor: pointer; }
 /* ---------- Receita ---------- */
 .loja .receita-item { display: grid; grid-template-columns: 1fr 96px 48px; gap: 8px; align-items: center; margin-bottom: 8px; }
 .loja .receita-item input { min-height: var(--toque); padding: 8px; border: 1px solid var(--borda); border-radius: 10px; font: inherit; font-size: 16px; width: 100%; }
+.loja .seletor { position: relative; min-width: 0; }
+.loja .seletor input { background: #fff; color: var(--texto); }
+.loja .seletor input.escolhido::placeholder { color: var(--texto); }
+.loja .seletor-lista {
+  position: absolute; z-index: 5; left: 0; right: -152px; top: calc(100% + 4px);
+  max-height: 260px; overflow-y: auto; margin: 0; padding: 4px 0; list-style: none;
+  background: #fff; border: 1px solid var(--borda); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+.loja .seletor-lista li { padding: 10px 12px; cursor: pointer; font-size: 0.95rem; }
+.loja .seletor-lista li.destaque, .loja .seletor-lista li:hover { background: var(--cor-clara); }
+.loja .seletor-lista li[aria-selected="true"] { font-weight: 600; }
+.loja .seletor-lista li.vazia { color: var(--sutil); cursor: default; background: none; }
 .loja .receita-item .remover { min-height: var(--toque); border: 0; background: transparent; color: var(--perigo); font-size: 1.2rem; }
 .loja .resumo-custo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
 .loja .resumo-custo div { background: var(--cartao); border: 1px solid var(--borda); border-radius: 10px; padding: 8px 4px; }

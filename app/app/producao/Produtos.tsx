@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { mensagemErro, supabase } from "@/lib/supabase";
 import { useDados } from "@/lib/useDados";
+import { casaBusca } from "@/lib/format";
 import type { Produto } from "@/lib/types";
 import { Carregando, Folha } from "../ui";
 import { useNotificar } from "../Notificacoes";
@@ -12,17 +13,23 @@ export default function Produtos() {
   const { dados, erro, carregando, recarregar } = useDados(carregarCadastro, TABELAS_CADASTRO);
   const [editando, setEditando] = useState<Produto | "novo" | null>(null);
   const [verArquivados, setVerArquivados] = useState(false);
+  const [busca, setBusca] = useState("");
 
-  const lista = dados?.produtos.filter((p) => verArquivados || p.ativo) ?? [];
+  const lista = dados?.produtos.filter((p) => (verArquivados || p.ativo) && casaBusca(p.nome, busca)) ?? [];
 
   return (
     <>
+      <label className="campo busca">
+        <input type="search" placeholder="Buscar produto" value={busca} onChange={(e) => setBusca(e.target.value)} />
+      </label>
       <Carregando erro={erro} carregando={carregando} />
       <label className="check">
         <input type="checkbox" checked={verArquivados} onChange={(e) => setVerArquivados(e.target.checked)} />
         Mostrar arquivados
       </label>
-      {dados && lista.length === 0 && <div className="vazio">Nenhum produto. Ex.: Brownie, Bolo de pote…</div>}
+      {dados && lista.length === 0 && (
+        <div className="vazio">{busca.trim() ? "Nenhum produto encontrado." : "Nenhum produto. Ex.: Brownie, Bolo de pote…"}</div>
+      )}
       <div className="lista">
         {lista.map((p) => {
           const n = dados!.sabores.filter((s) => s.produto_id === p.id && s.ativo).length;

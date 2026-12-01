@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { mensagemErro, supabase } from "@/lib/supabase";
 import { useDados } from "@/lib/useDados";
-import { brl, dataLocalBR, parseNum } from "@/lib/format";
+import { brl, casaBusca, dataLocalBR, parseNum } from "@/lib/format";
 import type { Ingrediente, Unidade } from "@/lib/types";
 import { CampoNumero, Carregando, Folha } from "../ui";
 import { useNotificar } from "../Notificacoes";
@@ -25,8 +25,7 @@ export default function Ingredientes() {
   const [editando, setEditando] = useState<Ingrediente | "novo" | null>(null);
   const [busca, setBusca] = useState("");
 
-  const termo = busca.trim().toLowerCase();
-  const lista = dados?.ingredientes.filter((i) => i.nome.toLowerCase().includes(termo)) ?? [];
+  const lista = dados?.ingredientes.filter((i) => casaBusca(i.nome, busca)) ?? [];
 
   return (
     <>
